@@ -1,7 +1,9 @@
 import os
-import json
+import sys
+import io
+import traceback
 from flask import Flask, render_template, request, jsonify
-from guest_generator import AccountGenerator
+from guest_generator import AccountGenerator, get_cooldown_status
 
 app = Flask(__name__)
 
@@ -24,7 +26,15 @@ def generate():
     def log_callback(msg):
         live_logs.append(str(msg))
 
+    # Capture any stdout/print output from guest_generator.py
+    old_stdout = sys.stdout
+    captured_out = io.StringIO()
+    sys.stdout = captured_out
+
     try:
+        status_before = get_cooldown_status()
+        live_logs.append(f"[STATUS] Proxies loaded: {status_before.get('proxies', 0)} | Cooldown: {status_before.get('remaining', 0)}s")
+
         accounts = AccountGenerator.generate_batch(
             count=count,
             region=region,
@@ -34,6 +44,15 @@ def generate():
             bio=bio,
             clan_id=clan_id,
         )
+
+        printed = captured_out.getvalue().strip()
+        if printed:
+            live_logs.append("--- STDOUT ---")
+            live_logs.extend(printed.splitlines())
+
+        if AccountGenerator.last_error:
+            live_logs.append(f"[LAST ERROR] {AccountGenerator.last_error}")
+
         return jsonify({
             "success": True,
             "logs": live_logs,
@@ -42,14 +61,21 @@ def generate():
             "rate_limited": AccountGenerator.last_rate_limited
         })
     except Exception as e:
-        live_logs.append(f"[CRITICAL ERROR] {str(e)}")
+        printed = captured_out.getvalue().strip()
+        if printed:
+            live_logs.extend(printed.splitlines())
+        live_logs.append(f"[EXCEPTION] {str(e)}")
+        live_logs.append(traceback.format_exc())
         return jsonify({
             "success": False,
             "logs": live_logs,
             "accounts": [],
             "last_error": str(e)
         }), 500
+    finally:
+        sys.stdout = old_stdout
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
+    

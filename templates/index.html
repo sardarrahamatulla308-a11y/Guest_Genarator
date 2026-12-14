@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guest Account Generator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: #09090b;
+      color: #f4f4f5;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+      background: #121216;
+      border: 1px solid #27272a;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    h1 {
+      font-size: 1.3rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .badge {
+      font-size: 0.72rem;
+      background: #dc2626;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #27272a;
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      color: #a1a1aa;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: #dc2626;
+      color: #fff;
+      border-color: #ef4444;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: #a1a1aa;
+      margin-bottom: 5px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      background: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+    .gen-btn {
+      width: 100%;
+      padding: 14px;
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: 0.2s;
+    }
+    .gen-btn:disabled {
+      background: #3f3f46;
+      cursor: not-allowed;
+    }
+    .wait-box {
+      display: none;
+      margin-top: 16px;
+      padding: 18px;
+      background: #18181b;
+      border: 1px solid #dc2626;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 4px solid #27272a;
+      border-top-color: #ef4444;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .section-title {
+      font-size: 0.85rem;
+      color: #ef4444;
+      margin: 12px 0 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .console {
+      background: #050507;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #22c55e;
+      max-height: 220px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .raw-json {
+      background: #050507;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #e4e4e7;
+      max-height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .copy-btn {
+      margin-top: 8px;
+      padding: 8px 14px;
+      background: #27272a;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DEV ABIR GENERATOR <span class="badge">Web Runner</span></h1>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabGenBtn" onclick="switchTab('gen')">Generate</button>
+      <button class="tab-btn" id="tabLogBtn" onclick="switchTab('log')">Logs & Data (<span id="accCount">0</span>)</button>
+    </div>
+
+    <div class="panel active" id="panelGen">
+      <div class="grid">
+        <div>
+          <label>Account Count</label>
+          <input type="number" id="count" value="1" min="1" max="20" />
+        </div>
+        <div>
+          <label>Region</label>
+          <select id="region">
+            <option value="BD">BD (Bangladesh)</option>
+            <option value="IND">IND (India)</option>
+            <option value="SG">SG (Singapore)</option>
+            <option value="PK">PK (Pakistan)</option>
+            <option value="ID">ID (Indonesia)</option>
+            <option value="ME">ME (Middle East)</option>
+            <option value="BR">BR (Brazil)</option>
+            <option value="US">US</option>
+          </select>
+        </div>
+        <div>
+          <label>Name Prefix</label>
+          <input type="text" id="prefix" value="ᴀʙɪʀ" maxlength="6" />
+        </div>
+        <div>
+          <label>Mode</label>
+          <select id="active_mode">
+            <option value="true">Active Mode</option>
+            <option value="false">Non-Active Mode</option>
+          </select>
+        </div>
+        <div>
+          <label>Bio (Optional)</label>
+          <input type="text" id="bio" placeholder="Custom bio..." maxlength="60" />
+        </div>
+        <div>
+          <label>Clan ID (Optional)</label>
+          <input type="text" id="clan_id" placeholder="e.g. 304512345" />
+        </div>
+      </div>
+
+      <button class="gen-btn" id="runBtn" onclick="startGenerate()">Generate Account</button>
+
+      <div class="wait-box" id="waitBox">
+        <div class="spinner"></div>
+        <div style="font-weight: 700; color: #fff;">Please Wait... Script Running</div>
+        <div style="font-size: 0.8rem; color: #a1a1aa; margin-top: 4px;">
+          Accounts create ho rahe hain, complete hote hi Logs tab open ho jayega.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panelLog">
+      <div class="section-title">Execution Logs</div>
+      <div class="console" id="logConsole">Abhi tak koi script run nahi hui hai.</div>
+
+      <div class="section-title">Full Account Data (No Hidden Fields)</div>
+      <div class="raw-json" id="accountOutput">[]</div>
+      <button class="copy-btn" onclick="copyAll()">Copy All JSON Data</button>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tab) {
+      document.getElementById('tabGenBtn').classList.toggle('active', tab === 'gen');
+      document.getElementById('tabLogBtn').classList.toggle('active', tab === 'log');
+      document.getElementById('panelGen').classList.toggle('active', tab === 'gen');
+      document.getElementById('panelLog').classList.toggle('active', tab === 'log');
+    }
+
+    async function startGenerate() {
+      const btn = document.getElementById('runBtn');
+      const waitBox = document.getElementById('waitBox');
+      btn.disabled = true;
+      waitBox.style.display = 'block';
+
+      const payload = {
+        count: parseInt(document.getElementById('count').value || '1', 10),
+        region: document.getElementById('region').value,
+        prefix: document.getElementById('prefix').value,
+        active_mode: document.getElementById('active_mode').value === 'true',
+        bio: document.getElementById('bio').value,
+        clan_id: document.getElementById('clan_id').value
+      };
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        document.getElementById('logConsole').textContent =
+          (data.logs && data.logs.length) ? data.logs.join('
+') : 'No logs returned.';
+
+        const accs = data.accounts || [];
+        document.getElementById('accCount').textContent = accs.length;
+        document.getElementById('accountOutput').textContent = JSON.stringify(accs, null, 2);
+
+        switchTab('log');
+      } catch (err) {
+        document.getElementById('logConsole').textContent = 'Request Error: ' + err.message;
+        switchTab('log');
+      } finally {
+        btn.disabled = false;
+        waitBox.style.display = 'none';
+      }
+    }
+
+    function copyAll() {
+      const text = document.getElementById('accountOutput').textContent;
+      navigator.clipboard.writeText(text);
+      alert('Full JSON data copied!');
+    }
+  </script>
+</body>
+</html>
